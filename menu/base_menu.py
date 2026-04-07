@@ -1,7 +1,6 @@
 class BaseMenu:
-    def __init__(self, state):
-        self.state = state
-        self.ui = state.ui
+    def __init__(self, menu_state):
+        self.menu_state = menu_state
         self.elements = []
 
     def build(self): pass
