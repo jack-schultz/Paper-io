@@ -1,6 +1,7 @@
 import sys
 import asyncio
 import pygame
+from menu import main_menu
 from states.state_stack import StateStack
 from states.menu_state import MenuState
 
@@ -8,7 +9,7 @@ WIDTH, HEIGHT = 800, 600
 FPS = 60
 
 
-class Game:
+class App:
     def __init__(self):
         pygame.init()
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
@@ -16,8 +17,8 @@ class Game:
         self.clock = pygame.time.Clock()
         self.running = True
 
-        self.states = StateStack()
-        self.states.push(MenuState(self))
+        self.state_stack = StateStack()
+        self.state_stack.push(MenuState(self), options="main_menu")
 
     async def run(self):
         while self.running:
@@ -27,11 +28,11 @@ class Game:
                 if event.type == pygame.QUIT:
                     self.running = False
 
-                state = self.states.peek()
+                state = self.state_stack.peek()
                 if state:
                     state.handle_event(event)
 
-            state = self.states.peek()
+            state = self.state_stack.peek()
             if state:
                 state.update(dt)
                 state.draw(self.screen)
@@ -46,8 +47,8 @@ class Game:
 
 
 async def main():
-    game = Game()
-    await game.run()
+    app = App()
+    await app.run()
 
 
 if __name__ == "__main__":

@@ -1,8 +1,8 @@
 class State:
-    def __init__(self, game):
-        self.game = game
+    def __init__(self, app):
+        self.app = app
 
-    def enter(self):
+    def enter(self, options):
         pass
 
     def exit(self):

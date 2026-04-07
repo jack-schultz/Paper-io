@@ -2,9 +2,9 @@ class StateStack:
     def __init__(self):
         self.stack = []
 
-    def push(self, state):
+    def push(self, state, options=None):
         self.stack.append(state)
-        state.enter()
+        state.enter(options)
 
     def pop(self):
         if self.stack:
