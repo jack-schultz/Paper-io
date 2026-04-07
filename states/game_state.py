@@ -1,4 +1,5 @@
 import pygame
+from game.player import Player
 from states.base_state import State
 import states
 
@@ -8,30 +9,32 @@ class GameState(State):
         super().__init__(app)
         self.font = pygame.font.SysFont("arial", 30)
 
-        self.square = pygame.Rect(50, 50, 100, 100)
-        self.square_speed = 10
-        self.square_velocity = pygame.Vector2(1, 1)
-        self.square_velocity = self.square_velocity.normalize() * self.square_speed
+        self.grid_size = 20
+
+        self.move_delay = 300
+        self.move_event = pygame.USEREVENT
+        pygame.time.set_timer(self.move_event, self.move_delay)
+
+        self.grid = {}
+
+        self.players = pygame.sprite.Group()
+        self.players.add(Player(self, "red"))
 
     def handle_event(self, event):
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE:
                 self.app.state_stack.push(states.menu_state.MenuState(self.app), options="pause_menu")
+        for player in self.players:
+            player.handle_event(event)
 
     def update(self, dt):
-        self.square.move_ip(self.square_velocity)
-
-        if self.square.right > self.app.screen.get_width():
-            self.square_velocity.x = -abs(self.square_velocity.x)
-        if self.square.left < 0:
-            self.square_velocity.x = abs(self.square_velocity.x)
-        if self.square.top < 0:
-            self.square_velocity.y = abs(self.square_velocity.y)
-        if self.square.bottom > self.app.screen.get_height():
-            self.square_velocity.y = -abs(self.square_velocity.y)
-        print(self.square_velocity)
+        self.players.update(dt)
 
     def draw(self, surface):
         surface.fill((0, 0, 0))
 
-        pygame.draw.rect(surface, (255, 0, 0), self.square)
+        for coord in self.grid:
+            pygame.draw.rect(surface, self.grid[coord], pygame.Rect(coord[0], coord[1], self.grid_size, self.grid_size))
+
+        for player in self.players:
+            player.draw(surface)
