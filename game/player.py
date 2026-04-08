@@ -78,7 +78,7 @@ class Player(pygame.sprite.Sprite):
             self.attacking = True
         elif not self.grid[self.tail[0].topleft] == self.color:
             self.attacking = True
-        else:
+        elif self.attacking:
             self.capture()
 
     def draw(self, surface):
@@ -87,10 +87,18 @@ class Player(pygame.sprite.Sprite):
         surface.blit(self.image, self.rect)
 
     def capture(self):
+
+        # capture all of tail
+        for rect in self.tail:
+            coord = rect.topleft
+            print(coord)
+            self.grid[coord] = self.color
+
+        # Fill in grid gaps
+        # Todo: fill empty areas surrounded with color
+
         self.attacking = False
         self._reset_tail()
-
-        # TODO: Fill grid with color
 
     def _reset_tail(self):
         self.tail = [self.tail[0].copy()]
