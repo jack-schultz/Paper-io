@@ -31,7 +31,7 @@ class GameState(State):
         self.players.update(dt)
 
     def draw(self, surface):
-        surface.fill((0, 0, 0))
+        surface.fill((100, 100, 200))
 
         for coord in self.grid:
             pygame.draw.rect(surface, self.grid[coord], pygame.Rect(coord[0], coord[1], self.grid_size, self.grid_size))

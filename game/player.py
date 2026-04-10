@@ -159,8 +159,9 @@ class Player(pygame.sprite.Sprite):
             self.capture()
 
     def draw(self, surface):
-        for rect in self.tail:
-            pygame.draw.rect(surface, lighten_color(self.color, 0.3), rect)
+        if self.attacking:
+            for rect in self.tail:
+                pygame.draw.rect(surface, lighten_color(self.color, 0.5), rect)
         surface.blit(self.image, self.rect)
 
     def capture(self):
