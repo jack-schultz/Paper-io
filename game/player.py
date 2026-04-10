@@ -1,4 +1,81 @@
+from collections import deque
+
 import pygame
+
+def is_point_in_polygon(point, polygon):
+    """Uses the ray-casting algorithm to determine if a point is in the polygon."""
+    x_intersections = 0
+    px, py = point
+    n = len(polygon)
+
+    for i in range(n):
+        x1, y1 = polygon[i]
+        x2, y2 = polygon[(i + 1) % n]  # Wrap around to the first point for the last segment
+
+        # Check if point is on the same y-coordinate and between the y-coordinates of the segment
+        if (y1 > py) != (y2 > py):
+            # Compute the x coordinate of the intersection of the line with the y-coordinate of the point
+            x_intersect = (x2 - x1) * (py - y1) / (y2 - y1) + x1
+
+            # Check if the point is to the left of the test point
+            if px < x_intersect:
+                x_intersections += 1
+
+    # Point is inside if the number of intersections is odd
+    return x_intersections % 2 == 1
+
+
+def points_within_polygon(polygon, grid_size):
+    """Returns all integer points within the polygon."""
+    min_x = min(polygon, key=lambda p: p[0])[0]
+    max_x = max(polygon, key=lambda p: p[0])[0]
+    min_y = min(polygon, key=lambda p: p[1])[1]
+    max_y = max(polygon, key=lambda p: p[1])[1]
+    points_inside = []
+
+    for x in range(int(min_x) // grid_size, (int(max_x) + (grid_size * 3)) // grid_size):
+        for y in range(int(min_y) // grid_size, (int(max_y) + grid_size) // grid_size):
+            if is_point_in_polygon((x * grid_size, y * grid_size), polygon):
+                points_inside.append((x * grid_size, y * grid_size))
+
+    return points_inside
+
+
+def bfs_shortest_path(grid, start, end, grid_size):
+    directions = [(-grid_size, 0), (grid_size, 0), (0, -grid_size), (0, grid_size)]  # Up, Down, Left, Right
+
+    grid_dict = {}
+    for location in grid:
+        grid_dict[location] = 0
+
+    queue = deque([(start, [start])])
+    visited = set([start])
+
+    while queue:
+        (r, c), path = queue.popleft()
+
+        if (r, c) == end:
+            return path
+
+        for dr, dc in directions:
+            nr, nc = r + dr, c + dc
+
+            if (nr, nc) in grid_dict.keys() and grid_dict[(nr, nc)] == 0 and (nr, nc) not in visited:
+                visited.add((nr, nc))
+                queue.append(((nr, nc), path + [(nr, nc)]))
+
+    print("no path found")
+    return []
+
+
+def lighten_color(color, amount=0.3):
+    color = pygame.Color(color)
+    # Convert to HSLA
+    hue, saturation, lightness, alpha = color.hsla
+    # Reduce the lightness
+    new_lightness = max(0, lightness + (lightness * amount))
+    # Return as new Color object
+    return pygame.Color(0).from_hsla((hue, saturation, new_lightness, alpha))
 
 
 class Player(pygame.sprite.Sprite):
@@ -12,7 +89,7 @@ class Player(pygame.sprite.Sprite):
         self.color = color
 
         self.image = pygame.surface.Surface((self.grid_size,self.grid_size))
-        self.image.fill("dark" + color)
+        self.image.fill(lighten_color(color, -0.3))
 
         self.rect = self.image.get_rect(topleft=(100, 100))
         self.tail = [self.rect.copy()]
@@ -83,22 +160,33 @@ class Player(pygame.sprite.Sprite):
 
     def draw(self, surface):
         for rect in self.tail:
-            pygame.draw.rect(surface, "green", rect)
+            pygame.draw.rect(surface, lighten_color(self.color, 0.3), rect)
         surface.blit(self.image, self.rect)
 
     def capture(self):
-
-        # capture all of tail
+        polygon = []
+        # Add tail to polygon
         for rect in self.tail:
             coord = rect.topleft
-            print(coord)
+            polygon.append(coord)
+            # Fill tail
             self.grid[coord] = self.color
 
-        # Fill in grid gaps
-        # Todo: fill empty areas surrounded with color
+        # Close polygon with path through color
+        polygon = polygon + bfs_shortest_path(
+            grid=[point for point, color in self.grid.items() if color == self.color],
+            start=self.tail[0].topleft,
+            end=self.tail[-1].topleft,
+            grid_size=self.grid_size
+        )
 
+        # Calculate every point in the polygon
+        inside_coords = points_within_polygon(polygon, self.grid_size)
+
+        # Fill
+        for coord in inside_coords:
+            self.grid[coord] = self.color
+
+        # Reset to normal
         self.attacking = False
-        self._reset_tail()
-
-    def _reset_tail(self):
         self.tail = [self.tail[0].copy()]
