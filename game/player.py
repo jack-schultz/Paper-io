@@ -1,3 +1,4 @@
+import random
 from collections import deque
 
 import pygame
@@ -79,7 +80,7 @@ def lighten_color(color, amount=0.3):
 
 
 class Player(pygame.sprite.Sprite):
-    def __init__(self, game_state, color):
+    def __init__(self, game_state, color, controls=[pygame.K_UP, pygame.K_LEFT, pygame.K_DOWN, pygame.K_RIGHT]):
         pygame.sprite.Sprite.__init__(self)
         self.game_state = game_state
         self.app = game_state.app
@@ -87,11 +88,27 @@ class Player(pygame.sprite.Sprite):
 
         self.grid_size = self.game_state.grid_size
         self.color = color
+        self.controls = controls
 
         self.image = pygame.surface.Surface((self.grid_size,self.grid_size))
         self.image.fill(lighten_color(color, -0.3))
 
-        self.rect = self.image.get_rect(topleft=(100, 100))
+        self.spawn()
+
+    def spawn(self):
+        delete_coords = []
+        for coord in self.grid:
+            if self.grid[coord] == self.color:
+                delete_coords.append(coord)
+        for coord in delete_coords:
+            self.grid.pop(coord)
+
+        start = (
+            random.randint(0, self.app.screen.get_width() // self.grid_size - 1) * self.grid_size,
+            random.randint(0, self.app.screen.get_height() // self.grid_size - 1) * self.grid_size
+        )
+        self.rect = self.image.get_rect()
+        self.rect.topleft = start
         self.tail = [self.rect.copy()]
 
         grid_location = [self.rect.x, self.rect.y]
@@ -103,8 +120,8 @@ class Player(pygame.sprite.Sprite):
                 j *= self.grid_size
                 self.grid[(grid_location[0] + i, grid_location[1] + j)] = self.color
 
-        self.direction = pygame.math.Vector2(0, 1)
-        self.next_direction = pygame.math.Vector2(0, 1)
+        self.direction = pygame.math.Vector2(0, 0)
+        self.next_direction = pygame.math.Vector2(0, 0)
 
         self.display_location = pygame.Vector2(self.rect.x, self.rect.y)
         self.attacking = False
@@ -119,27 +136,22 @@ class Player(pygame.sprite.Sprite):
 
     def handle_event(self, event):
         if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_LEFT:
-                if not self.direction.x > 0:
-                    self.next_direction.x = -abs(1)
-                    self.next_direction.y = 0
-            if event.key == pygame.K_RIGHT:
-                if not self.direction.x < 0:
-                    self.next_direction.x = abs(1)
-                    self.next_direction.y = 0
-            if event.key == pygame.K_UP:
+            if event.key == self.controls[0]:
                 if not self.direction.y > 0:
                     self.next_direction.x = 0
                     self.next_direction.y = -abs(1)
-            if event.key == pygame.K_DOWN:
+            if event.key == self.controls[1]:
+                if not self.direction.x > 0:
+                    self.next_direction.x = -abs(1)
+                    self.next_direction.y = 0
+            if event.key == self.controls[2]:
                 if not self.direction.y < 0:
                     self.next_direction.x = 0
                     self.next_direction.y = abs(1)
-            if event.key == pygame.K_SPACE:
-                if self.attacking:
-                    self.capture()
-                else:
-                    self.attacking = True
+            if event.key == self.controls[3]:
+                if not self.direction.x < 0:
+                    self.next_direction.x = abs(1)
+                    self.next_direction.y = 0
 
         if event.type == self.game_state.move_event:
             self._move()
@@ -191,3 +203,6 @@ class Player(pygame.sprite.Sprite):
         # Reset to normal
         self.attacking = False
         self.tail = [self.tail[0].copy()]
+
+    def respawn(self):
+        pass

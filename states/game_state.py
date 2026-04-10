@@ -18,7 +18,10 @@ class GameState(State):
         self.grid = {}
 
         self.players = pygame.sprite.Group()
-        self.players.add(Player(self, "red"))
+        self.players.add([
+            Player(self, "red"),
+            Player(self, "blue", controls=[pygame.K_w, pygame.K_a, pygame.K_s, pygame.K_d]),
+        ])
 
     def handle_event(self, event):
         if event.type == pygame.KEYDOWN:
@@ -29,6 +32,20 @@ class GameState(State):
 
     def update(self, dt):
         self.players.update(dt)
+
+        for player in self.players.sprites():
+            for i, rect in enumerate(player.tail):
+                if i == 0:
+                    continue
+                if player.tail[0].colliderect(rect):
+                    player.spawn()
+
+        for player in self.players.sprites():
+            for other_player in self.players.sprites():
+                if player == other_player:
+                    continue
+                if player.rect.collidelist(other_player.tail) > 0:
+                    other_player.spawn()
 
     def draw(self, surface):
         surface.fill((100, 100, 200))
