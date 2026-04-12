@@ -93,6 +93,10 @@ class Player(pygame.sprite.Sprite):
         self.image = pygame.surface.Surface((self.grid_size,self.grid_size))
         self.image.fill(lighten_color(color, -0.3))
 
+        self.is_AI = False
+        if not self.controls:
+            self.is_AI = True
+
         self.spawn()
 
     def spawn(self):
@@ -135,7 +139,7 @@ class Player(pygame.sprite.Sprite):
         self.rect.topleft = self.display_location
 
     def handle_event(self, event):
-        if event.type == pygame.KEYDOWN:
+        if event.type == pygame.KEYDOWN and self.controls:  # Ignore None controls
             if event.key == self.controls[0]:
                 if not self.direction.y > 0:
                     self.next_direction.x = 0

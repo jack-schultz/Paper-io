@@ -7,7 +7,7 @@ from states.game_state import GameState
 class PreplayOptionsMenu(BaseMenu):
     def build(self):
         self.player_count = 1
-        self.ai_count = 0
+        self.ai_count = 1
 
         self.start_button = pygame_gui.elements.UIButton(
             relative_rect=pygame.Rect(300, 200, 200, 50),
@@ -26,7 +26,7 @@ class PreplayOptionsMenu(BaseMenu):
 
         self.ai_dropdown = pygame_gui.elements.UIDropDownMenu(
             options_list=["0", "1", "2", "3", "4"],
-            starting_option="0",
+            starting_option="1",
             relative_rect=pygame.Rect(300, 320, 200, 40),
             manager=self.state.ui_manager
         )

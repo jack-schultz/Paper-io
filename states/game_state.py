@@ -17,11 +17,22 @@ class GameState(State):
 
         self.grid = {}
 
+        player_options = [
+            {"color": "red", "controls": [pygame.K_UP, pygame.K_LEFT, pygame.K_DOWN, pygame.K_RIGHT]},
+            {"color": "blue", "controls": [pygame.K_w, pygame.K_a, pygame.K_s, pygame.K_d]},
+            {"color": "yellow", "controls": [pygame.K_i, pygame.K_j, pygame.K_k, pygame.K_l]},
+        ]
         self.players = pygame.sprite.Group()
-        self.players.add([
-            Player(self, "red"),
-            Player(self, "blue", controls=[pygame.K_w, pygame.K_a, pygame.K_s, pygame.K_d]),
-        ])
+        for i in range(player_count):
+            self.players.add(Player(self, color=player_options[i]["color"], controls=player_options[i]["controls"]))
+
+        ai_options = [
+            {"color": "green"},
+            {"color": "purple"},
+        ]
+        for i in range(ai_count):
+            self.players.add(Player(self, color=ai_options[i]["color"], controls=None))
+
 
     def handle_event(self, event):
         if event.type == pygame.KEYDOWN:
