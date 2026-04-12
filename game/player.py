@@ -93,6 +93,10 @@ class Player(pygame.sprite.Sprite):
         self.image = pygame.surface.Surface((self.grid_size,self.grid_size))
         self.image.fill(lighten_color(color, -0.3))
 
+        self.is_AI = False
+        if not self.controls:
+            self.is_AI = True
+
         self.spawn()
 
     def spawn(self):
