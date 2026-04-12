@@ -15,7 +15,7 @@ class SettingsMenu(BaseMenu):
         )
         self.elements.append(
             pygame_gui.elements.UIButton(
-                pygame.Rect(300, 270, 200, 50),
+                pygame.Rect(300, 340, 200, 50),
                 "Back",
                 self.state.ui_manager
             )

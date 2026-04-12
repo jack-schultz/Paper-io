@@ -5,7 +5,7 @@ import states
 
 
 class GameState(State):
-    def __init__(self, app):
+    def __init__(self, app, player_count, ai_count):
         super().__init__(app)
         self.font = pygame.font.SysFont("arial", 30)
 
