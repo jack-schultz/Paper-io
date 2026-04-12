@@ -135,7 +135,7 @@ class Player(pygame.sprite.Sprite):
         self.rect.topleft = self.display_location
 
     def handle_event(self, event):
-        if event.type == pygame.KEYDOWN:
+        if event.type == pygame.KEYDOWN and self.controls:  # Ignore None controls
             if event.key == self.controls[0]:
                 if not self.direction.y > 0:
                     self.next_direction.x = 0
@@ -203,6 +203,3 @@ class Player(pygame.sprite.Sprite):
         # Reset to normal
         self.attacking = False
         self.tail = [self.tail[0].copy()]
-
-    def respawn(self):
-        pass
