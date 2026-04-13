@@ -1,6 +1,5 @@
 import random
 from collections import deque
-
 import pygame
 
 def is_point_in_polygon(point, polygon):
@@ -80,7 +79,7 @@ def lighten_color(color, amount=0.3):
 
 
 class Player(pygame.sprite.Sprite):
-    def __init__(self, game_state, color, controls=[pygame.K_UP, pygame.K_LEFT, pygame.K_DOWN, pygame.K_RIGHT]):
+    def __init__(self, game_state, color, controls=[pygame.K_UP, pygame.K_LEFT, pygame.K_DOWN, pygame.K_RIGHT], ai_net=None):
         pygame.sprite.Sprite.__init__(self)
         self.game_state = game_state
         self.app = game_state.app
@@ -90,12 +89,17 @@ class Player(pygame.sprite.Sprite):
         self.color = color
         self.controls = controls
 
+        # Will need to add methods to get inputs, run the net and select the best move direction
+        self.ai_net = ai_net
+        self._AI_DIRECTIONS = (
+            (0, -1),
+            (-1, 0),
+            (0, 1),
+            (1, 0),
+        )
+
         self.image = pygame.surface.Surface((self.grid_size,self.grid_size))
         self.image.fill(lighten_color(color, -0.3))
-
-        self.is_AI = False
-        if not self.controls:
-            self.is_AI = True
 
         self.spawn()
 
@@ -130,6 +134,63 @@ class Player(pygame.sprite.Sprite):
         self.display_location = pygame.Vector2(self.rect.x, self.rect.y)
         self.attacking = False
 
+    def get_ai_inputs(self):
+        # Inputs collected every move frame for AI to make decision.
+
+        head = self.tail[0].topleft
+        screen_width = self.app.screen.get_width()
+        screen_height = self.app.screen.get_height()
+
+        inputs = [
+            1.0 if self.attacking else 0.0,
+            float(self.direction.x),
+            float(self.direction.y),
+        ]
+        for dx, dy in self._AI_DIRECTIONS:
+            nx, ny = head[0] + dx * self.grid_size, head[1] + dy * self.grid_size
+            if nx < 0 or ny < 0 or nx >= screen_width or ny >= screen_height:
+                inputs.append(-1.0)
+            elif (nx, ny) not in self.grid:
+                inputs.append(0.0)
+            elif self.grid[(nx, ny)] == self.color:
+                inputs.append(1.0)
+            else:
+                inputs.append(0.5)
+        return inputs
+
+    def _ai_direction_allowed(self, dx, dy):
+        # Prevents doubling back on itself as is with keyboard controls
+        if dx == 0 and dy == -1:
+            return not self.direction.y > 0
+        if dx == -1 and dy == 0:
+            return not self.direction.x > 0
+        if dx == 0 and dy == 1:
+            return not self.direction.y < 0
+        if dx == 1 and dy == 0:
+            return not self.direction.x < 0
+        return True
+
+    def _apply_ai_net_choice(self):
+        if hasattr(self.ai_net, "activate"):
+            outputs = list(self.ai_net.activate(self.get_ai_inputs()))
+        else:
+            outputs = list(self.ai_net(self.get_ai_inputs()))
+
+        # Filter invalid moves
+        valid_outputs = []
+        for i, (dx, dy) in enumerate(self._AI_DIRECTIONS):
+            if self._ai_direction_allowed(dx, dy):
+                valid_outputs.append(outputs[i])
+            else:
+                valid_outputs.append(float("-inf"))
+
+        # Choose highest value option
+        best = max(range(4), key=lambda i: valid_outputs[i])
+
+        next_direction = self._AI_DIRECTIONS[best]
+        self.next_direction.x = next_direction[0]
+        self.next_direction.y = next_direction[1]
+
     def update(self, dt):
         movement = (self.grid_size / (self.game_state.move_delay / 1000)) * dt
 
@@ -139,7 +200,7 @@ class Player(pygame.sprite.Sprite):
         self.rect.topleft = self.display_location
 
     def handle_event(self, event):
-        if event.type == pygame.KEYDOWN and self.controls:  # Ignore None controls
+        if event.type == pygame.KEYDOWN and self.controls and self.ai_net is None:
             if event.key == self.controls[0]:
                 if not self.direction.y > 0:
                     self.next_direction.x = 0
@@ -159,6 +220,8 @@ class Player(pygame.sprite.Sprite):
 
         if event.type == self.game_state.move_event:
             self._move()
+            if self.ai_net:
+                self._apply_ai_net_choice()
 
     def _move(self):
         if self.attacking:
@@ -181,21 +244,25 @@ class Player(pygame.sprite.Sprite):
         surface.blit(self.image, self.rect)
 
     def capture(self):
-        polygon = []
-        # Add tail to polygon
-        for rect in self.tail:
-            coord = rect.topleft
-            polygon.append(coord)
-            # Fill tail
-            self.grid[coord] = self.color
+        # Head and tail to color to allow bfs search to connect the points through the color
+        head_coord = self.tail[0].topleft
+        self.grid[head_coord] = self.color
+        tail_coord = self.tail[-1].topleft
+        self.grid[tail_coord] = self.color
 
         # Close polygon with path through color
-        polygon = polygon + bfs_shortest_path(
+        polygon = bfs_shortest_path(
             grid=[point for point, color in self.grid.items() if color == self.color],
             start=self.tail[0].topleft,
             end=self.tail[-1].topleft,
             grid_size=self.grid_size
         )
+
+        # Add tail to polygon and fill
+        for rect in self.tail:
+            coord = rect.topleft
+            polygon.append(coord)
+            self.grid[coord] = self.color
 
         # Calculate every point in the polygon
         inside_coords = points_within_polygon(polygon, self.grid_size)

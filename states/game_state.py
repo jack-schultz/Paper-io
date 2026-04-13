@@ -4,6 +4,26 @@ from states.base_state import State
 import states
 
 
+class BasicAINet:
+    """Tiny stand-in for NEAT: prefers stepping onto empty or enemy cells, avoids walls."""
+    def activate(self, inputs):
+        adj = inputs[3:7]
+        scores = []
+        for v in adj:
+            if v < 0:
+                scores.append(-10.0)
+            elif v == 0.0:
+                scores.append(3.0)
+            elif v == 0.5:
+                scores.append(1.5)
+            else:
+                scores.append(0.25)
+        return scores
+
+
+BASIC_AI_NET = BasicAINet()
+
+
 class GameState(State):
     def __init__(self, app, player_count, ai_count):
         super().__init__(app)
@@ -18,8 +38,8 @@ class GameState(State):
         self.grid = {}
 
         player_options = [
-            {"color": "red", "controls": [pygame.K_UP, pygame.K_LEFT, pygame.K_DOWN, pygame.K_RIGHT]},
-            {"color": "blue", "controls": [pygame.K_w, pygame.K_a, pygame.K_s, pygame.K_d]},
+            {"color": "red", "controls": [pygame.K_w, pygame.K_a, pygame.K_s, pygame.K_d]},
+            {"color": "blue", "controls": [pygame.K_UP, pygame.K_LEFT, pygame.K_DOWN, pygame.K_RIGHT]},
             {"color": "yellow", "controls": [pygame.K_i, pygame.K_j, pygame.K_k, pygame.K_l]},
         ]
         self.players = pygame.sprite.Group()
@@ -27,11 +47,11 @@ class GameState(State):
             self.players.add(Player(self, color=player_options[i]["color"], controls=player_options[i]["controls"]))
 
         ai_options = [
-            {"color": "green"},
-            {"color": "purple"},
+            {"color": "green", "ai_net": BASIC_AI_NET},
+            {"color": "purple", "ai_net": BASIC_AI_NET},
         ]
         for i in range(ai_count):
-            self.players.add(Player(self, color=ai_options[i]["color"], controls=None))
+            self.players.add(Player(self, color=ai_options[i]["color"], controls=None, ai_net=ai_options[i]["ai_net"]))
 
 
     def handle_event(self, event):
